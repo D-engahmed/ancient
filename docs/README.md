@@ -181,6 +181,15 @@ The rule is simple:
 > typed `ErrorEnvelope` (Layer 20) with a tested recovery path
 > (Layer 16.4), not an untyped exception discovered in production.
 
+## 7. V4 desktop integration — Plan A
+
+V4 adds a native desktop experience without deleting the existing CLI, VS Code integration, or server contracts. The selected direction uses OpenCode for provider authentication, model calls, sessions, streaming, tool execution, and permissions, while ANCIENT remains the multi-agent coordinator.
+
+- [**ANCIENT V4 architecture**](./architecture/ancient-v4/README.md) — selected runtime boundaries, UI direction, preserved subsystems, security invariants, and the upstream source snapshot.
+- [**V4 implementation plan**](./architecture/ancient-v4/implementation-plan.md) — phased delivery, integration spike, exit criteria, PR sequence, performance checks, and stop conditions.
+- [**Provider and account policy**](./architecture/ancient-v4/provider-account-policy.md) — official provider login, multiple saved accounts, free-model constraints, secret handling, and quota policy.
+- [**Upstream and licensing notes**](./architecture/ancient-v4/upstream-and-license.md) — audited OpenCode/Rune revisions, native desktop architecture, build constraints, license notices, and integration alternatives.
+
 ## Full document index
 
 ``` text
