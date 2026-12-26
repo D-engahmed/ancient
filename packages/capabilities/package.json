@@ -23,12 +23,12 @@
     "@ANCIENT/shared": "workspace:*",
     "@ANCIENT/contracts": "workspace:*",
     "@ANCIENT/infrastructure": "workspace:*",
-    "@modelcontextprotocol/sdk": "^1.18.0",
+    "@modelcontextprotocol/sdk": "^1.31.0",
     "ai": "^7.0.108",
     "zod": "^4.3.6"
   },
   "devDependencies": {
     "@types/node": "^20.0.0",
-    "typescript": "^5.4.0"
+    "typescript": "^7.0.2"
   }
 }

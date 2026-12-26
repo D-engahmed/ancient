@@ -623,3 +623,96 @@ completion settlement; expose spend via `/v1/platform/usage`.
   per-model budget splits → wire the durable ledger in the storage layer.
 - The platform starts metering tenant usage (multitenant deploy) → reopen
   A-022 first.
+
+
+---
+
+## ASSUMPTION-027 — OpenCode Runtime is the sole provider and tool-execution authority for ANCIENT V4 Desktop
+
+## Statement
+The V4 Desktop path uses OpenCode Runtime for provider authentication,
+credential storage, model catalog and requests, session/message state,
+streaming, tool execution, and permission decisions. ANCIENT retains
+ownership of task graphs, team/role configuration, strategy selection,
+agent assignment, inter-agent coordination, orchestration state, and
+final aggregation. Each ANCIENT worker maps to an OpenCode session
+(and to a supported child session when available). ANCIENT does not
+invoke a second model or tool executor for that same V4 operation.
+
+## Why do we believe it?
+- The user selected Plan A on 2026-12-25.
+- OpenCode's current native desktop is Rust/Rune and uses a local
+  OpenCode Server boundary.
+- OpenCode provides supported provider login, stored credentials,
+  credential activation, model catalog, session, message, and
+  permission surfaces.
+- ANCIENT already has orchestration, task, role, and execution
+  coordination packages that can sit above a model/session runtime.
+- Two active authorities for credentials, sessions, or tool execution
+  would create conflicting state, duplicate side effects, and unclear
+  permission enforcement.
+
+## What fails if it is wrong?
+- An OpenCode API or policy boundary may not expose required multi-agent
+  controls, approval lifecycle, or event replay.
+- Existing ANCIENT protocols may rely on execution semantics that cannot
+  be represented by OpenCode sessions.
+- Running OpenCode as a sidecar may add unacceptable memory, startup,
+  packaging, or disk cost on supported Windows hardware.
+- OpenCode credentials may be global to a runtime instance and need
+  stronger isolation if the product becomes multi-user.
+- A provider integration may not support the subscription or free-tier
+  entitlement expected by the user.
+
+## Blast radius
+- packages/server and its Hono gateway;
+- packages/agent, packages/execution, packages/strategies,
+  packages/capabilities, packages/infrastructure, and database;
+- the new OpenCode Runtime adapter and Rust/Rune desktop workspace;
+- provider login/account UI, notes storage, Windows packaging,
+  telemetry, and security controls.
+
+## Alternatives
+- Keep the ANCIENT provider and tool runtime as the sole authority:
+  preserves current integration but does not meet the selected Plan A
+  goal of using OpenCode's provider login and runtime.
+- Duplicate provider login and model/tool execution in both systems:
+  rejected — two credential stores and two executors are unsafe and
+  operationally ambiguous.
+- Rewrite ANCIENT's complete agent platform in Rust:
+  deferred — high migration cost; no evidence that it improves remote
+  inference or total system resource use.
+- Build a separate Electron/Tauri application and reimplement all
+  desktop surfaces:
+  rejected as the default — compare against the upstream Rust/Rune
+  desktop first.
+
+## Decision
+Defer implementation pending the Phase 1 feasibility spike. Keep Plan A
+as the selected target direction, not as a claim that integration has
+already been proven. Prefer the smallest maintainable integration of
+OpenCode's native Rust desktop and server APIs. Preserve existing ANCIENT
+clients and runtime until migration parity is validated.
+
+## Validation
+- Start, supervise, authenticate to, and shut down the pinned local
+  OpenCode Server on the target Windows version.
+- Connect eligible provider accounts and show only redacted account
+  summaries; prove no credential values enter ANCIENT persistence/logs.
+- Create/resume/stream/cancel sessions through a version-pinned API.
+- Map an ANCIENT task worker to an OpenCode parent/child session.
+- Prove that a permission-required tool cannot execute before explicit
+  approval and is executed only once.
+- Verify event correlation, reconnect, and cancellation semantics.
+- Compare upstream desktop-vendoring and thin Rune-shell build costs.
+- Measure startup, memory, CPU, build RAM, and disk footprint on target
+  hardware and CI.
+- Run existing ANCIENT test, typecheck, build, and client smoke gates.
+
+## Revisit trigger
+- Phase 1 finds OpenCode cannot enforce required tool permission,
+  session, provider-login, or account-isolation contracts.
+- Multi-user hosting becomes a release requirement.
+- ANCIENT protocols require a second execution engine.
+- Upstream Rune/Desktop compatibility, licensing, or Windows support
+  changes materially.
