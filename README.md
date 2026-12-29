@@ -262,6 +262,15 @@ cp .env.example .env
 # Edit .env with your API keys
 ```
 
+To let ANCIENT edit files and run commands on your own machine:
+
+```env
+ANCIENT_EXEC_ALLOW=write,exec
+ANCIENT_WORKSPACE_ROOTS=/home/you/code
+```
+
+A permitted command runs as your OS user and can read what you can. There is no sandbox, so do not enable `exec` on a server other people can reach.
+
 ```env
 DATABASE_URL="postgresql://ancient:ancient@localhost:5432/ancient?schema=public"
 JWT_SECRET="your-super-secret-jwt-key"
@@ -385,8 +394,9 @@ ANCIENT supports **Bring-Your-Own-Key** (BYOK) per user. Each team member can us
 ANCIENT is built for production teams:
 
 - 🔒 **Encrypted API Keys** — AES-256-GCM at rest
-- 🛡 **Filesystem Sandboxing** — Agents cannot escape the project directory
-- ⚠️ **Dangerous Command Blocklist** — `rm -rf /`, `mkfs`, `dd` require explicit approval
+- 🛡 **Read-only by default** — the server writes files or runs commands only if you set `ANCIENT_EXEC_ALLOW`
+- 📁 **Workspace roots** — clients can only work inside `ANCIENT_WORKSPACE_ROOTS`; file tools refuse paths and symlinks that leave the project
+- ⚠️ **Dangerous Command Blocklist** — some destructive commands are refused. This is a blocklist, not a sandbox
 - 📋 **Checkpoint System** — Shadow-git snapshots before every BUILD turn. `/rewind` restores files + history
 - 🧠 **Smart Model Routing** — Free models for simple queries, premium models for complex reasoning
 - 📊 **Cost Tracking** — Per-execution cost breakdown across all agents
