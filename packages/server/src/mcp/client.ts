@@ -19,6 +19,8 @@ import { readFile } from "fs/promises";
 import { jsonSchema, tool } from "ai";
 import { createLogger } from "@ANCIENT/shared";
 import { mcpConfigPaths } from "../lib/workspace";
+import { childEnv } from "@ANCIENT/infrastructure/security";
+import { serverAllows } from "../lib/exec-policy";
 
 const log = createLogger("mcp");
 
@@ -77,7 +79,7 @@ async function connectServer(name: string, config: McpServerConfig): Promise<Con
         await client.connect(new StdioClientTransport({
             command: config.command,
             args: config.args ?? [],
-            env: { ...process.env, ...(config.env ?? {}) } as Record<string, string>,
+            env: childEnv(config.env ?? {}),
             stderr: "ignore",
         }));
     }
@@ -95,6 +97,15 @@ async function getServers(cwd: string): Promise<{ servers: Map<string, Connected
     const configs = await loadMcpConfig(cwd);
     const servers = new Map<string, ConnectedServer>();
     const statuses: McpServerStatus[] = [];
+
+    // Connecting starts whatever command a config file names, so it needs the
+    // same permission as running a command.
+    if (!serverAllows("exec")) {
+        for (const name of Object.keys(configs)) {
+            statuses.push({ name, connected: false, toolCount: 0, error: "disabled by server policy (exec not permitted)" });
+        }
+        return { servers, statuses };
+    }
 
     for (const [name, config] of Object.entries(configs)) {
         try {

@@ -57,6 +57,13 @@ function protocolToProvider(protocol: string): BackendProvider {
     }
 }
 
+const owners = new Map<string, string>();
+
+/** The id, if this user started that execution. */
+function ownedId(executionId: string, userId: string): string | undefined {
+    return owners.get(executionId) === userId ? executionId : undefined;
+}
+
 async function resolveConnection(userId: string, connectionId: string) {
     const connection = await db.providerConnection.findUnique({
         where: { id: connectionId, userId },
@@ -122,6 +129,7 @@ const app = new Hono<AuthenticatedEnv>()
 
         const team = template.build(overrides);
         const { executionId, result } = orchestrator.startExecution(team, task);
+        owners.set(executionId, userId);
 
         // Deliberately not awaited — the HTTP response returns the id
         // immediately; the run continues in the background and is polled
@@ -137,7 +145,8 @@ const app = new Hono<AuthenticatedEnv>()
     })
 
     .get("/status/:executionId", (c) => {
-        const state = orchestrator.getExecutionStatus(c.req.param("executionId"));
+        const id = ownedId(c.req.param("executionId"), c.get("userId"));
+        const state = id ? orchestrator.getExecutionStatus(id) : undefined;
         if (!state) return guardJson(c, "Execution not found", 404);
         return c.json({
             id: state.id,
@@ -150,19 +159,22 @@ const app = new Hono<AuthenticatedEnv>()
     })
 
     .post("/pause/:executionId", (c) => {
-        const ok = orchestrator.pauseExecution(c.req.param("executionId"));
+        const id = ownedId(c.req.param("executionId"), c.get("userId"));
+        const ok = id ? orchestrator.pauseExecution(id) : false;
         if (!ok) return guardJson(c, "Execution not found or not running", 409);
         return c.json({ status: "paused" });
     })
 
     .post("/resume/:executionId", (c) => {
-        const ok = orchestrator.resumeExecution(c.req.param("executionId"));
+        const id = ownedId(c.req.param("executionId"), c.get("userId"));
+        const ok = id ? orchestrator.resumeExecution(id) : false;
         if (!ok) return guardJson(c, "Execution not found or not paused", 409);
         return c.json({ status: "running" });
     })
 
     .post("/cancel/:executionId", (c) => {
-        const ok = orchestrator.cancelExecution(c.req.param("executionId"));
+        const id = ownedId(c.req.param("executionId"), c.get("userId"));
+        const ok = id ? orchestrator.cancelExecution(id) : false;
         if (!ok) return guardJson(c, "Execution not found or already finished", 409);
         return c.json({ status: "cancelled" });
     });

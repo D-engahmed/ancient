@@ -4,8 +4,9 @@
 // `.claude/` + `~/.claude/`.
 
 import { homedir } from "os";
-import { join } from "path";
+import { join, resolve, sep } from "path";
 import { existsSync } from "fs";
+import { resolveWithinCwd } from "./fs-safety";
 
 /** User-global config root: ~/.ancient */
 export function globalConfigDir(): string {
@@ -15,6 +16,16 @@ export function globalConfigDir(): string {
 /** Project-local config root: <cwd>/.ancient (may not exist). */
 export function projectConfigDir(cwd: string): string {
     return join(cwd, ".ancient");
+}
+
+/**
+ * False for a file in a project's `.ancient/` that is really somewhere outside
+ * the project (a symlink). The user's own config may link wherever it likes.
+ * `configDir` is a directory such as `<root>/.ancient/commands`.
+ */
+export function isSafeConfigFile(configDir: string, file: string): boolean {
+    if (`${resolve(configDir)}${sep}`.startsWith(`${resolve(globalConfigDir())}${sep}`)) return true;
+    return resolveWithinCwd(resolve(configDir, "..", ".."), file) !== null;
 }
 
 /**

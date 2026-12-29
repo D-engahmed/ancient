@@ -7,6 +7,7 @@ import { z } from "zod";
 import { db } from "@ANCIENT/database/client";
 import { guardJson } from "../lib/error-mapper";
 import type { AuthenticatedEnv } from "../middleware/require-auth";
+import { assertWorkspaceAllowed } from "../lib/exec-policy";
 
 const createSessionSchema = z.object({
   title: z.string().trim().min(1).max(200),
@@ -25,6 +26,7 @@ const app = new Hono<AuthenticatedEnv>()
   .post("/", zValidator("json", createSessionSchema), async (c) => {
     const userId = c.get("userId");
     const { title, cwd } = c.req.valid("json");
+    assertWorkspaceAllowed(cwd);
     const session = await db.session.create({
       data: { userId, title, cwd: cwd ?? null },
     });

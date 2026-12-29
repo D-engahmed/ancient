@@ -9,7 +9,7 @@
 import { readdir, readFile } from "fs/promises";
 import { join } from "path";
 import { parseFrontmatter, parseList } from "../lib/frontmatter";
-import { agentDirs } from "../lib/workspace";
+import { isSafeConfigFile, agentDirs } from "../lib/workspace";
 
 export type AgentModelPreference =
     | { kind: "inherit" }   // use the session's model
@@ -99,6 +99,7 @@ export async function listAgents(cwd: string | null): Promise<AgentDefinition[]>
         }
         for (const entry of entries) {
             if (!entry.toLowerCase().endsWith(".md")) continue;
+            if (!isSafeConfigFile(root, join(root, entry))) continue;
             const agent = await readAgentFile(join(root, entry), source);
             if (agent) byName.set(agent.name, agent);
         }

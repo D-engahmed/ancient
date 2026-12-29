@@ -12,6 +12,7 @@ import { createGrepTool } from "./grep";
 import { createGlobTool } from "./glob";
 import { createBashTool } from "./bash";
 import { withDedupe } from "../lib/dedupe-tool";
+import { serverAllows } from "../lib/exec-policy";
 
 export type BaseToolName =
     | "readFile" | "listDirectory" | "grep" | "glob"
@@ -41,9 +42,13 @@ export function createBaseTools(cwd: string, mode: Mode, allowedTools?: string[]
     if (allowed("glob")) tools.glob = withDedupe("glob", createGlobTool(cwd), seenThisTurn);
 
     // PLAN mode never gets write tools, no matter what an allow-list says.
-    if (mode !== "PLAN") {
+    // The server policy applies on top of the mode. These paths have no consent
+    // prompt, so a category the operator has not permitted is not offered at all.
+    if (mode !== "PLAN" && serverAllows("write")) {
         if (allowed("writeFile")) tools.writeFile = createWriteFileTool(cwd);
         if (allowed("editFile")) tools.editFile = createEditFileTool(cwd);
+    }
+    if (mode !== "PLAN" && serverAllows("exec")) {
         if (allowed("bash")) tools.bash = createBashTool(cwd);
     }
 

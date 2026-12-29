@@ -4,6 +4,7 @@
 // agent always knows project conventions, commands, and constraints.
 
 import { readFile } from "fs/promises";
+import { resolveWithinCwd } from "../lib/fs-safety";
 import { dirname, join, resolve } from "path";
 import { existsSync } from "fs";
 import { homedir } from "os";
@@ -19,7 +20,7 @@ export type MemoryFile = {
 };
 
 /** Resolves one level of `@path/to/file.md` imports inside a memory file. */
-async function resolveImports(content: string, filePath: string, depth: number): Promise<string> {
+async function resolveImports(content: string, filePath: string, depth: number, boundary: string | null): Promise<string> {
     if (depth > 1) return content;
     const lines = content.split("\n");
     const out: string[] = [];
@@ -30,10 +31,15 @@ async function resolveImports(content: string, filePath: string, depth: number):
             continue;
         }
         const importPath = resolve(dirname(filePath), m[1]!);
+        // Files that come with a repository may only import from their own tree.
+        if (boundary !== null && !resolveWithinCwd(boundary, importPath)) {
+            out.push(`<!-- import outside this directory was skipped: ${m[1]} -->`);
+            continue;
+        }
         try {
             const imported = await readFile(importPath, "utf-8");
             out.push(`<!-- imported from ${m[1]} -->`);
-            out.push(await resolveImports(imported, importPath, depth + 1));
+            out.push(await resolveImports(imported, importPath, depth + 1, boundary));
         } catch {
             out.push(`<!-- import not found: ${m[1]} -->`);
         }
@@ -43,8 +49,10 @@ async function resolveImports(content: string, filePath: string, depth: number):
 
 async function readMemoryFile(path: string, scope: MemoryFile["scope"]): Promise<MemoryFile | null> {
     try {
+        const boundary = scope === "user" ? null : dirname(path);
+        if (boundary !== null && !resolveWithinCwd(boundary, path)) return null;
         const raw = await readFile(path, "utf-8");
-        const expanded = await resolveImports(raw, path, 0);
+        const expanded = await resolveImports(raw, path, 0, boundary);
         return {
             path,
             scope,

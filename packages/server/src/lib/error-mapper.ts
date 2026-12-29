@@ -27,6 +27,7 @@ import type { ClientSafeError } from "@ANCIENT/shared";
 import { RateLimitCooldownError } from "./rate-limit-breaker";
 import { ProviderConnectionValidationError } from "./provider-connection-validation";
 import { CostCeilingExceededError } from "./cost-ledger";
+import { WorkspaceNotAllowedError } from "./exec-policy";
 
 /** The wire shape every error response body spells (docs/02 §F). */
 export type GatewayErrorResponse = { error: ClientSafeError };
@@ -141,6 +142,13 @@ export function clientErrorFrom(err: unknown, traceId: string): { response: Clie
                 traceId,
             },
             status: 429,
+        };
+    }
+
+    if (err instanceof WorkspaceNotAllowedError) {
+        return {
+            response: { code: "POLICY_DENIED", message: err.message, retryable: false, traceId },
+            status: 403,
         };
     }
 

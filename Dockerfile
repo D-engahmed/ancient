@@ -14,6 +14,8 @@ FROM oven/bun:1.3.5-slim AS runtime
 WORKDIR /app
 ENV NODE_ENV=production
 ENV PORT=3000
+# Inside a container the server must listen on all interfaces.
+ENV HOST=0.0.0.0
 
 COPY --from=build /app/package.json /app/bun.lock ./
 COPY --from=build /app/node_modules ./node_modules

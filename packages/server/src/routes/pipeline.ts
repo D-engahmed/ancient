@@ -6,6 +6,8 @@ import { zValidator } from "@hono/zod-validator";
 import { z } from "zod";
 import type { AuthenticatedEnv } from "../middleware/require-auth";
 import { jobRunner } from "../lib/job-runner";
+import { childEnv } from "@ANCIENT/infrastructure/security";
+import { assertWorkspaceAllowed, serverAllows } from "../lib/exec-policy";
 import { guardJson } from "../lib/error-mapper";
 
 // Mirrors CLI detectPackageManager precedence.
@@ -31,7 +33,7 @@ const DEFAULT_PIPELINE = ["typecheck", "test", "build"];
 
 const startSchema = z.object({
   cwd: z.string().min(1),
-  stages: z.array(z.string()).min(1).max(8).default(DEFAULT_PIPELINE),
+  stages: z.array(z.string().regex(/^[A-Za-z0-9_][A-Za-z0-9:_.-]*$/)).min(1).max(8).default(DEFAULT_PIPELINE),
 });
 
 async function detectPm(cwd: string): Promise<string | null> {
@@ -54,12 +56,12 @@ async function runStage(
 ): Promise<PipelineStageResult> {
   try {
     const cmd = pm;
-    const args = pm === "yarn" ? [script] : ["run", script];
+    const args = ["run", script];
     const proc = Bun.spawn([cmd, ...args], {
       cwd,
       stdout: "pipe",
       stderr: "pipe",
-      env: { ...process.env, TERM: "dumb" },
+      env: childEnv({ TERM: "dumb" }),
     });
     const out = await new Response(proc.stdout).text();
     const err = await new Response(proc.stderr).text();
@@ -70,9 +72,13 @@ async function runStage(
   }
 }
 
+const owners = new Map<string, string>();
+
 const app = new Hono<AuthenticatedEnv>()
   .post("/", zValidator("json", startSchema), async (c) => {
     const { cwd, stages } = c.req.valid("json");
+    if (!serverAllows("exec")) return guardJson(c, "This server does not permit command execution", 403);
+    assertWorkspaceAllowed(cwd);
     const id = jobRunner.enqueue(async () => {
       const pm = await detectPm(cwd);
       if (!pm) {
@@ -84,12 +90,13 @@ const app = new Hono<AuthenticatedEnv>()
       }
       return { pm, stages: stageResults } satisfies PipelineResult;
     });
+    owners.set(id, c.get("userId"));
     return c.json({ id }, 202);
   })
   .get("/status/:id", async (c) => {
     const id = c.req.param("id");
     const job = jobRunner.get(id);
-    if (!job) return guardJson(c, "No such pipeline run", 404);
+    if (!job || owners.get(id) !== c.get("userId")) return guardJson(c, "No such pipeline run", 404);
     if (job.status === "succeeded" || job.status === "failed") {
       return c.json({ id, status: job.status, result: job.result, error: job.error });
     }

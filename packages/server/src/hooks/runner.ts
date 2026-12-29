@@ -11,6 +11,8 @@
 
 import { spawn } from "child_process";
 import { createLogger } from "@ANCIENT/shared";
+import { childEnv } from "@ANCIENT/infrastructure/security";
+import { serverAllows } from "../lib/exec-policy";
 import type { AncientSettings, HookDefinition, HookEvent } from "./settings";
 import { hooksFor, matcherMatches } from "./settings";
 
@@ -41,7 +43,7 @@ function runHookCommand(
             child = spawn("sh", ["-c", hook.command], {
                 cwd,
                 stdio: ["pipe", "pipe", "ignore"],
-                env: { ...process.env, ANCIENT_HOOK: "1" },
+                env: childEnv({ ANCIENT_HOOK: "1" }),
             });
         } catch {
             resolvePromise(null);
@@ -104,6 +106,15 @@ export async function runHooks(
         toolName ? matcherMatches(h.matcher, toolName) : true,
     );
     if (hooks.length === 0) return [];
+
+    // Hooks are shell commands. Without permission to run them, a PreToolUse
+    // guard on a file change fails closed; every other hook is skipped.
+    if (!serverAllows("exec")) {
+        if (event === "PreToolUse" && (toolName === "writeFile" || toolName === "editFile")) {
+            return [{ decision: "block", reason: "A PreToolUse hook applies, but this server may not run commands" }];
+        }
+        return [];
+    }
 
     const fullPayload = {
         event,

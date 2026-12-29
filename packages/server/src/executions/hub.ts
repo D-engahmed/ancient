@@ -31,7 +31,8 @@ import { listSkillsTool, useSkillTool } from "@ANCIENT/capabilities/skills";
 import { fetchUrlTool } from "@ANCIENT/capabilities/browser";
 import { ExecutionEngine, createAiModelChat, type ExecutionStatus } from "@ANCIENT/execution";
 import { MemoryEventBus } from "@ANCIENT/infrastructure/events";
-import { ApprovalPolicy, Redactor, type RiskCategory } from "@ANCIENT/infrastructure/security";
+import { childEnv, Redactor, type ApprovalPolicy, type RiskCategory } from "@ANCIENT/infrastructure/security";
+import { assertWorkspaceAllowed, buildApprovalPolicy } from "../lib/exec-policy";
 import type { ChatModelSelection, ModeType } from "@ANCIENT/shared";
 import { resolveChatModel } from "../lib/models";
 import { platformDefaultSelection } from "../lib/credential-policy";
@@ -117,6 +118,9 @@ export class ExecutionHub {
    * on the returned id never miss the sequence head.
    */
   async start(request: ExecutionStartRequest): Promise<ExecutionEntry> {
+    // Reject before anything is recorded or run.
+    assertWorkspaceAllowed(request.cwd ?? process.cwd());
+
     const executionId = createId();
     const bus = new MemoryEventBus();
     const bridge = new ExecutionEventBridge();
@@ -214,7 +218,7 @@ export class ExecutionHub {
         scope: {
           cwd: request.cwd ?? process.cwd(),
           homedir: process.env.HOME ?? process.env.USERPROFILE ?? undefined,
-          env: process.env as Record<string, string | undefined>,
+          env: childEnv(),
         },
         policy: this.#policy(request.allow),
         model: createAiModelChat(resolved.model),
@@ -342,9 +346,7 @@ export class ExecutionHub {
   }
 
   #policy(allow: readonly RiskCategory[] | undefined): ApprovalPolicy {
-    const policy = new ApprovalPolicy();
-    for (const category of allow ?? []) policy.allow(category);
-    return policy;
+    return buildApprovalPolicy(allow);
   }
 }
 

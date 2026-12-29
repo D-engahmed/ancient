@@ -10,6 +10,7 @@
 
 import { spawn } from "node:child_process";
 import { toolInputSchemas } from "@ANCIENT/shared";
+import { childEnv } from "@ANCIENT/infrastructure/security";
 import type { ToolDefinition } from "../core/types";
 import { findDangerousCommandMatch } from "./dangerous-commands";
 
@@ -63,7 +64,7 @@ function runCommand(command: string, cwd: string, timeoutMs: number): Promise<Sh
         const proc = spawn(command, {
             cwd,
             shell: true,
-            env: { ...process.env, TERM: "dumb" },
+            env: childEnv({ TERM: "dumb" }),
         });
 
         const timer = setTimeout(() => {
