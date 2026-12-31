@@ -21,7 +21,7 @@
     "@ANCIENT/shared": "workspace:*",
     "@ANCIENT/contracts": "workspace:*",
     "@ANCIENT/infrastructure": "workspace:*",
-    "zod": "^4.3.6"
+    "zod": "^4.6.6"
   },
   "devDependencies": {
     "@types/node": "^20.0.0",

@@ -27,7 +27,7 @@
     "@ai-sdk/openai": "^4.0.0",
     "ai": "^7.0.122",
     "dotenv": "^16.4.7",
-    "zod": "^4.3.6"
+    "zod": "^4.6.6"
   },
   "devDependencies": {
     "@types/node": "^20.0.0",
