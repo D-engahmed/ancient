@@ -7,8 +7,18 @@
     "packages/*"
   ],
   "overrides": {
+    "@modelcontextprotocol/sdk": "^1.32.0",
+    "body-parser": "^2.4.0",
+    "cross-spawn": "^7.1.0",
     "deepmerge-ts": "8.0.2",
-    "mysql2": "3.22.0"
+    "effect": "^3.22.1",
+    "fast-uri": "^3.1.7",
+    "mysql2": "^3.24.7",
+    "proxy-addr": "^2.0.8",
+    "react-router": "^7.18.5",
+    "shell-quote": "^1.11.0",
+    "undici": "^7.29.1",
+    "ws": "^8.23.0"
   },
   "scripts": {
     "dev:cli": "bun run --watch packages/cli/src/index.tsx",
@@ -20,7 +30,7 @@
     "db:seed": "bun run --cwd packages/database seed",
     "build:server": "bun run --cwd packages/server build",
     "build:cli": "bun run --cwd packages/cli build",
-    "ci": "bun run db:generate && bun test && bun run typecheck && bun run build:server && bun run build:cli && bun run build:vscode && bun audit --audit-level=high",
+    "ci": "bun run db:generate && bun test && bun run typecheck && bun run build:server && bun run build:cli && bun run build:vscode && bun audit --audit-level=high --ignore=GHSA-mrhx-c7xc-m3w5",
     "build:vscode": "bun run --cwd packages/vscode build"
   },
   "devDependencies": {

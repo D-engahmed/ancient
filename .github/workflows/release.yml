@@ -46,7 +46,9 @@ jobs:
       - run: bun install --frozen-lockfile
       - run: bun run db:generate
       - run: bun run db:migrate
-      - run: bun audit --audit-level=high
+      # GHSA-mrhx-c7xc-m3w5: zod 3 is pinned by jimp (via @opentui) and has no patched 3.x.
+      # Our own code uses zod >=4.6.6. Remove once @opentui/jimp moves to zod 4.
+      - run: bun audit --audit-level=high --ignore=GHSA-mrhx-c7xc-m3w5
       - run: bun test
       - run: bun run typecheck
       - run: bun run build:server

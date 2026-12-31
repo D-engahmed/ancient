@@ -26,7 +26,7 @@
     "@ANCIENT/capabilities": "workspace:*",
     "@ANCIENT/strategies": "workspace:*",
     "ai": "^7.0.122",
-    "zod": "^4.3.6"
+    "zod": "^4.6.6"
   },
   "devDependencies": {
     "@types/node": "^20.0.0",
