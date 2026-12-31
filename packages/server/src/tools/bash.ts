@@ -6,6 +6,7 @@
 import { tool } from "ai";
 import { z } from "zod";
 import { findDangerousCommandMatch } from "../lib/dangerous-commands";
+import { childEnv } from "@ANCIENT/infrastructure/security";
 
 const MAX_OUTPUT = 20_000;
 const DEFAULT_TIMEOUT = 30_000;
@@ -34,7 +35,7 @@ export function createBashTool(cwd: string) {
                     cwd,
                     stdout: "pipe",
                     stderr: "pipe",
-                    env: { ...process.env, TERM: "dumb" },
+                    env: childEnv({ TERM: "dumb" }),
                 });
 
                 const timer = setTimeout(() => {

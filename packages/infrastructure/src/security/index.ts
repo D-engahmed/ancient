@@ -8,3 +8,5 @@
 
 export * from "./redaction";
 export * from "./approval";
+export * from "./child-env";
+export * from "./path";

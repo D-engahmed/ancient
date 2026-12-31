@@ -81,4 +81,9 @@ const routes = app
   .route("/v1", createV1Routes(hub));
 
 export type AppType = typeof routes;
-export default { port: Number(process.env.PORT ?? 3000), fetch: app.fetch, idleTimeout: 255 };
+export default {
+  hostname: process.env.HOST ?? "127.0.0.1",
+  port: Number(process.env.PORT ?? 3000),
+  fetch: app.fetch,
+  idleTimeout: 255,
+};

@@ -19,6 +19,7 @@ import { resolveFreeModel, resolveChatModel } from "../lib/models";
 import { guardJson } from "../lib/error-mapper";
 import type { ChatModelSelection } from "@ANCIENT/shared";
 import { SUMMARY_MARKER } from "./chat";
+import { assertWorkspaceAllowed, serverAllows } from "../lib/exec-policy";
 import { createLogger } from "@ANCIENT/shared";
 
 const log = createLogger("extensions");
@@ -27,33 +28,38 @@ const COMPACT_TRANSCRIPT_CHARS = 40_000;
 
 const app = new Hono<AuthenticatedEnv>();
 
+function workspaceQuery(value: string | undefined): string | null {
+    assertWorkspaceAllowed(value);
+    return value || null;
+}
+
 // ---- Listings (cwd passed as query param; optional) ----
 
 app.get("/skills", async (c) => {
-    const cwd = c.req.query("cwd") || null;
+    const cwd = workspaceQuery(c.req.query("cwd"));
     const skills = await listSkills(cwd);
     return c.json(skills.map(({ dir, ...meta }) => ({ ...meta, dir })));
 });
 
 app.get("/skills/:name", async (c) => {
-    const cwd = c.req.query("cwd") || null;
+    const cwd = workspaceQuery(c.req.query("cwd"));
     const skill = await loadSkill(cwd, c.req.param("name"));
     if (!skill) return guardJson(c, "Skill not found", 404);
     return c.json(skill);
 });
 
 app.get("/agents", async (c) => {
-    const cwd = c.req.query("cwd") || null;
+    const cwd = workspaceQuery(c.req.query("cwd"));
     return c.json(await listAgents(cwd));
 });
 
 app.get("/commands", async (c) => {
-    const cwd = c.req.query("cwd") || null;
+    const cwd = workspaceQuery(c.req.query("cwd"));
     return c.json(await listCommands(cwd));
 });
 
 app.get("/mcp", async (c) => {
-    const cwd = c.req.query("cwd") || null;
+    const cwd = workspaceQuery(c.req.query("cwd"));
     const settings = await loadSettings(cwd);
     if (settings.mcp?.enabled === false) return c.json([]);
     return c.json(await listMcpServers(cwd));
@@ -65,7 +71,7 @@ app.post("/mcp/reload", async (c) => {
 });
 
 app.get("/settings", async (c) => {
-    const cwd = c.req.query("cwd") || null;
+    const cwd = workspaceQuery(c.req.query("cwd"));
     return c.json(await loadSettings(cwd));
 });
 
@@ -95,6 +101,7 @@ app.post("/compact/:sessionId", async (c) => {
     // model the session was already using.
     let model;
     let usedModel: string;
+    assertWorkspaceAllowed(session.cwd);
     const settings = await loadSettings(session.cwd);
     const free = resolveFreeModel(settings.modelRouting?.freeModel);
     if (free) {
@@ -150,6 +157,7 @@ app.get("/checkpoints/:sessionId", async (c) => {
     const session = await db.session.findUnique({ where: { id: sessionId, userId } });
     if (!session) return guardJson(c, "Session not found", 404);
     if (!session.cwd) return c.json([]);
+    assertWorkspaceAllowed(session.cwd);
     return c.json(await listCheckpoints(session.cwd, sessionId));
 });
 
@@ -164,6 +172,9 @@ app.post(
         const session = await db.session.findUnique({ where: { id: sessionId, userId } });
         if (!session) return guardJson(c, "Session not found", 404);
         if (!session.cwd) return guardJson(c, "Session has no working directory", 409);
+        assertWorkspaceAllowed(session.cwd);
+        // Rewind rewrites files on the server.
+        if (!serverAllows("write")) return guardJson(c, "This server does not permit file writes", 403);
 
         const checkpoints = await listCheckpoints(session.cwd, sessionId);
         const target = checkpoints.find((cp) => cp.id === checkpointId || cp.id.startsWith(checkpointId));

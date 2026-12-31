@@ -16,6 +16,7 @@ import {
 } from "@ANCIENT/shared";
 
 import { createToolsAsync } from "../tools";
+import { assertWorkspaceAllowed } from "../lib/exec-policy";
 import { buildSystemPrompt } from "../system-prompt";
 import { Redactor } from "@ANCIENT/infrastructure/security";
 import { resolveChatModel, resolveFreeModel, type ResolvedModel } from "../lib/models";
@@ -675,6 +676,7 @@ app.post(
       include: { messages: { orderBy: { createdAt: "asc" } } },
     });
     if (!session) return guardJson(c, "Session not found", 404);
+    assertWorkspaceAllowed(session.cwd);
 
     const data = c.req.valid("json");
 

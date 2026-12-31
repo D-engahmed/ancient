@@ -48,6 +48,7 @@ export function createGlobTool(cwd: string) {
 
                     // Return paths relative to project root
                     const absoluteMatch = resolve(resolved, match);
+                    if (!resolveWithinCwd(cwd, absoluteMatch)) continue;
                     files.push(relative(cwd, absoluteMatch));
                 }
 

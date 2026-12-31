@@ -11,7 +11,7 @@
 import { readdir, readFile } from "fs/promises";
 import { join } from "path";
 import { parseFrontmatter } from "../lib/frontmatter";
-import { commandDirs } from "../lib/workspace";
+import { isSafeConfigFile, commandDirs } from "../lib/workspace";
 
 export type SlashCommand = {
     name: string;
@@ -93,6 +93,7 @@ export async function listCommands(cwd: string | null): Promise<SlashCommand[]> 
         }
         for (const entry of entries) {
             if (!entry.toLowerCase().endsWith(".md")) continue;
+            if (!isSafeConfigFile(root, join(root, entry))) continue;
             const cmd = await readCommandFile(join(root, entry), source);
             if (cmd) byName.set(cmd.name, cmd);
         }

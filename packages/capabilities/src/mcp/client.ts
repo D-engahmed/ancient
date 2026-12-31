@@ -10,6 +10,7 @@
 // — A-LAYER-002). The SDK is imported dynamically so a broken install can't
 // take down a caller that never uses MCP.
 
+import { childEnv } from "@ANCIENT/infrastructure/security";
 import type { ToolDefinition } from "../core/types";
 import { loadMcpConfig, type McpServerConfig } from "./config";
 import { jsonSchemaToZod } from "./json-schema";
@@ -53,7 +54,7 @@ async function connectServer(name: string, config: McpServerConfig): Promise<Con
             new StdioClientTransport({
                 command: config.command,
                 args: config.args ?? [],
-                env: { ...process.env, ...(config.env ?? {}) } as Record<string, string>,
+                env: childEnv(config.env ?? {}),
                 stderr: "ignore",
             }),
         );

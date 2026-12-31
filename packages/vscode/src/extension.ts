@@ -123,7 +123,6 @@ async function start(task: string, resource?: vscode.Uri): Promise<string> {
       cwd: s.scope.cwd,
       mode: "BUILD",
       ...(s.model ? { model: { modelKind: "builtin", modelId: s.model } } : {}),
-      allow: ["read", "write", "exec"],
     }),
   });
   if (!response.ok) {
@@ -132,6 +131,27 @@ async function start(task: string, resource?: vscode.Uri): Promise<string> {
   const data = await response.json() as { executionId?: string };
   if (!data.executionId) throw new Error("ANCIENT API returned no executionId.");
   return data.executionId;
+}
+
+/** Ask the user before the server writes files or runs a command. */
+async function answerApproval(
+  executionId: string,
+  payload: { requestId?: unknown; capability?: unknown; prompt?: unknown },
+  s: { baseUrl: string; apiKey: string }
+): Promise<void> {
+  const choice = await vscode.window.showWarningMessage(
+    "ANCIENT wants to use " + String(payload.capability ?? "a tool"),
+    { modal: true, detail: String(payload.prompt ?? "") },
+    "Allow once"
+  );
+  const response = await fetch(s.baseUrl + "/executions/" + encodeURIComponent(executionId) + "/consent", {
+    method: "POST",
+    headers: { "content-type": "application/json", authorization: "Bearer " + s.apiKey },
+    body: JSON.stringify({ requestId: String(payload.requestId), granted: choice === "Allow once" }),
+  });
+  if (!response.ok) {
+    void vscode.window.showErrorMessage("ANCIENT approval was not accepted (it may have expired): " + response.status);
+  }
 }
 
 type ParsedSseEvent = {
@@ -230,6 +250,7 @@ async function stream(id: string, output: vscode.OutputChannel) {
           const e = parsed.event;
           const p = e.payload ?? {};
           if (e.type === "text.delta") output.append(String(p.text ?? ""));
+          else if (e.type === "approval.requested") await answerApproval(id, p, s);
           else if (e.type === "capability.requested") output.appendLine("\n[tool] " + String(p.capability ?? "unknown"));
           else if (e.type === "execution.completed") {
             output.appendLine("\n\n[completed] " + id);

@@ -45,7 +45,7 @@ export function createGrepTool(cwd: string) {
                     args.push(`--include=${include}`);
                 }
 
-                args.push(pattern, resolved);
+                args.push("-e", pattern, "--", resolved);
 
                 const proc = Bun.spawn(["grep", ...args], {
                     stdout: "pipe",

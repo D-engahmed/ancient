@@ -8,7 +8,7 @@
 import { readdir, readFile, stat } from "fs/promises";
 import { join } from "path";
 import { parseFrontmatter, parseList } from "../lib/frontmatter";
-import { skillDirs } from "../lib/workspace";
+import { isSafeConfigFile, skillDirs } from "../lib/workspace";
 
 export type SkillSource = "global" | "project";
 
@@ -78,6 +78,7 @@ export async function listSkills(cwd: string | null): Promise<SkillMeta[]> {
             } catch {
                 continue;
             }
+            if (!isSafeConfigFile(root, join(dir, "SKILL.md"))) continue;
             const meta = await readSkillMeta(dir, source);
             if (meta) byName.set(meta.name, meta); // later dirs override earlier
         }

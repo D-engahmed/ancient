@@ -5,7 +5,8 @@
 // needs no DB migration.
 
 import { readFile } from "fs/promises";
-import { settingsPaths } from "../lib/workspace";
+import { join, resolve } from "path";
+import { globalConfigDir, settingsPaths } from "../lib/workspace";
 import { createLogger } from "@ANCIENT/shared";
 
 const log = createLogger("settings");
@@ -77,6 +78,13 @@ export async function loadSettings(cwd: string | null): Promise<AncientSettings>
             const raw = await readFile(path, "utf-8");
             const parsed = JSON.parse(raw);
             if (isObject(parsed)) {
+                // freeModel names an endpoint and the environment variable that
+                // holds its key. Only the server user's own file may set it.
+                const isUserFile = resolve(path) === resolve(join(globalConfigDir(), "settings.json"));
+                if (!isUserFile && isObject(parsed.modelRouting) && "freeModel" in parsed.modelRouting) {
+                    delete parsed.modelRouting.freeModel;
+                    log.warn("ignoring modelRouting.freeModel from a project settings file", { path });
+                }
                 settings = mergeSettings(settings, parsed as AncientSettings);
             }
         } catch (err) {
