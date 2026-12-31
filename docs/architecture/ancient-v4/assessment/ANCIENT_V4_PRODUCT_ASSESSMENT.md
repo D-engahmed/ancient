@@ -55,7 +55,7 @@ What is wrong with it:
 | Why not OpenCode alone | OpenCode's permissions control what the agent may do, not whether the result meets the requirement |
 | Measurable proof | Defects caught that the baseline accepts, at acceptable extra human time |
 
-**The strongest argument against building it:** GitHub branch protection with required CI checks and reviews already gives independent verification, human approval and a merge gate, free on public repositories ([GitHub docs](https://docs.github.com/en/repositories/configuring-branches-and-merges-in-your-repository/managing-protected-branches/about-protected-branches); private repositories need a paid plan). What it does not give by itself:
+**The strongest argument against building it:** GitHub branch protection with required CI checks and reviews already gives independent verification, human approval and a merge gate, free on public repositories ([GitHub docs](https://docs.github.com/en/repositories/configuring-branches-and-merges-in-your-repository/managing-protected-branches/about-protected-branches); private repositories need a paid plan). The check is only independent if its source is locked and the agent cannot reach your credentials (Target Architecture, section 2). What it does not give by itself:
 - a link from each requirement to a check and its result;
 - detection that the change skipped, deleted or weakened its own tests;
 - protection from the change editing the workflow that judges it: for `pull_request` events GitHub runs the workflow from the PR's merge commit ([docs](https://docs.github.com/en/actions/reference/security/securely-using-pull_request_target)). Code-owner review on `.github/` narrows this gap;

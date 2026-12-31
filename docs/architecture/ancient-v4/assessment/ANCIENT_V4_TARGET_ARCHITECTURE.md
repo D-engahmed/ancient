@@ -28,8 +28,16 @@ The agent can run a shell as your OS user. Anything that user can write, the age
 | Level | Protection | When |
 |---|---|---|
 | L0 | State outside the worktree, hashes recorded, deny rules in OpenCode | MVP. Stops mistakes, not a determined agent |
-| L1 | Merge authority in GitHub: agent pushes with a separate bot account or token without admin or bypass rights; required check and review | MVP where the plan supports it. **This is the real approval control** |
+| L1 | Merge authority in GitHub: agent pushes with a separate bot account or token without admin or bypass rights; required check locked to a dedicated GitHub App, and review | MVP where the plan supports it. **This is the real approval control, under the conditions below** |
 | L2 | Agent runs in a container or VM that sees only the worktree and holds no approval or admin credentials | Before trusting it with secrets or other people's code |
+
+L1 holds only if all of these are true:
+
+- **The check has a fixed source.** By default anyone with write access can set any status check, so require it from one GitHub App whose key the agent cannot read ([GitHub docs](https://docs.github.com/en/repositories/configuring-branches-and-merges-in-your-repository/managing-protected-branches/about-protected-branches)). "GitHub Actions" as the source is weaker: every workflow in the repository reports under it.
+- **The agent cannot edit the checker.** Its token has no permission to change workflow files or to set commit statuses.
+- **Your own credentials are out of its reach.** If the agent runs as your OS user and can use your `gh` login or SSH key, it can act as you, and L1 is no stronger than L0. Use a separate OS user or a container.
+
+Even then, a check that runs the agent's code can be fooled by that code. It catches mistakes reliably, not a determined agent.
 
 GitHub does not let a PR's author approve it, so if the agent opens PRs under your account you cannot give the required approval. Use a bot identity.
 

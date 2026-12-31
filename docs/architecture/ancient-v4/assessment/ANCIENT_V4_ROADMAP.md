@@ -45,9 +45,9 @@ Nothing else is on it.
 | Objectives | Evidence reaches the PR; merge depends on it |
 | Scope | Bot identity, PR comment, required status check, code owners on check and CI files, findings, stale invalidation |
 | Dependencies | Phase 1; GitHub plan that supports protection for the repository |
-| Acceptance | A PR with a failing or stale check cannot be merged by the agent's credentials |
+| Acceptance | With an account that has no bypass rights but can otherwise merge: a missing, failing or stale check blocks the merge; a passing check plus approval allows it. A status posted with the agent's token does not satisfy the check |
 | Tests | Try to bypass it from the agent's shell and record what works |
-| Risks | A local verification result published as a status is only as trustworthy as the machine and token that post it. Prefer running verification in CI |
+| Risks | A local verification result published as a status is only as trustworthy as the machine and token that post it. Prefer running verification in CI. The hour estimate predates the source-locked check and credential isolation (Target Architecture, section 2) and does not include them |
 | Out of scope | Custom review UI |
 
 ### Phase 3: project intelligence (16 to 40 h)

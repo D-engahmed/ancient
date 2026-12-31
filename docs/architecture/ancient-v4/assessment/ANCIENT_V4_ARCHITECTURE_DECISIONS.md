@@ -26,7 +26,7 @@ Date: 2026-12-28. **All are proposals. None is accepted until you say so.**
 - **Revisit if:** several users or real query needs.
 
 ## ADR-005: Merge authority lives outside the agent
-- **Decision:** GitHub branch protection or rulesets hold approval. The agent uses a separate, low-privilege identity. Local records are evidence, not a security control.
+- **Decision:** GitHub branch protection or rulesets hold approval. The agent uses a separate, low-privilege identity and cannot reach the owner's credentials. Required checks are locked to a source the agent cannot post as (see Target Architecture, section 2). Local records are evidence, not a security control.
 - **Rejected:** an `approve` tool or plugin command (the model can call it); a local confirmation prompt as the only gate (bypassable by a same-user shell); building an identity system.
 - **Trade-off:** requires GitHub and, for private repositories, a paid plan. Offline use has no enforced gate and must say so.
 
