@@ -29,7 +29,7 @@
     "@modelcontextprotocol/sdk": "^1.31.0",
     "ai": "^7.0.108",
     "dotenv": "^16.4.7",
-    "hono": "^4.13.8",
+    "hono": "^5.0.6",
     "zod": "^4.6.6"
   }
 }
