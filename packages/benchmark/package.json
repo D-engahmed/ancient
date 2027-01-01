@@ -24,7 +24,7 @@
     "@ANCIENT/strategies": "workspace:*",
     "@ai-sdk/anthropic": "^4.0.58",
     "@ai-sdk/google": "^4.0.36",
-    "@ai-sdk/openai": "^4.0.0",
+    "@ai-sdk/openai": "^4.0.145",
     "ai": "^7.0.122",
     "dotenv": "^16.4.7",
     "zod": "^4.6.6"

@@ -22,7 +22,7 @@
     "@ANCIENT/strategies": "workspace:*",
     "@ai-sdk/anthropic": "^4.0.58",
     "@ai-sdk/google": "^4.0.36",
-    "@ai-sdk/openai": "^4.0.0",
+    "@ai-sdk/openai": "^4.0.145",
     "@clerk/backend": "^3.2.8",
     "@hono/zod-validator": "^0.8.0",
 
